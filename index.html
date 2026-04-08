@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Algarismos do Rômulo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Fauna+One&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fauna One', serif;
+            background-color: #1a1a1a;
+            color: #e5e5e5;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+        h1, h2, .roman-font { font-family: 'Cinzel', serif; }
+        .marble-bg {
+            background: linear-gradient(135deg, #f5f5f5 0%, #dcdcdc 100%);
+            color: #1a1a1a;
+            border: 6px solid #8b0000;
+            box-shadow: 0 0 30px rgba(0,0,0,0.7);
+        }
+        .option-btn {
+            background: #fff;
+            border: 2px solid #8b0000;
+            transition: all 0.2s;
+            font-family: 'Cinzel', serif;
+        }
+        .option-btn:hover {
+            background: #8b0000;
+            color: white;
+            transform: scale(1.02);
+        }
+        .option-btn:active { transform: scale(0.98); }
+        .timer-bar {
+            transition: width 1s linear;
+        }
+        .professor-overlay {
+            background: rgba(139, 0, 0, 0.9);
+            display: none;
+        }
+        .mode-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .mode-card:hover {
+            transform: translateY(-5px);
+            border-color: #8b0000;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- Ecrã Inicial de Seleção de Modo -->
+    <div id="start-screen" class="max-w-md w-full marble-bg rounded-2xl p-8 text-center z-20">
+        <h1 class="text-4xl font-black text-red-900 mb-2 leading-none">ALGARISMOS DO RÔMULO</h1>
+        <p class="text-gray-600 mb-8 font-bold italic text-sm">Saia da Malásia e conquiste Roma, pequeno gafanhoto!</p>
+        
+        <div class="space-y-4">
+            <div onclick="startGame('century')" class="mode-card bg-white p-4 rounded-xl border-2 border-gray-300 shadow-sm hover:shadow-lg">
+                <h3 class="font-black text-red-800 uppercase tracking-tighter">Batalha dos Séculos</h3>
+                <p class="text-xs text-gray-500 italic">Anos para Séculos (ex: 1501 -> XVI)</p>
+            </div>
+            
+            <div onclick="startGame('direct')" class="mode-card bg-white p-4 rounded-xl border-2 border-gray-300 shadow-sm hover:shadow-lg">
+                <h3 class="font-black text-red-800 uppercase tracking-tighter text-sm">Triunfo dos Números</h3>
+                <p class="text-xs text-gray-500 italic">Conversão Direta (ex: 24 -> XXIV)</p>
+            </div>
+        </div>
+
+        <p class="mt-8 text-[10px] text-gray-400 uppercase font-bold tracking-widest">90 Segundos de Glória • Prof. Rômulo</p>
+    </div>
+
+    <!-- Contentor Principal do Jogo -->
+    <div id="game-container" class="hidden max-w-md w-full marble-bg rounded-2xl p-6 text-center relative shadow-2xl">
+        <div class="flex justify-between items-center mb-4">
+            <div class="text-left">
+                <span class="text-xs font-bold text-gray-500 uppercase">Glória</span>
+                <div id="score" class="text-2xl font-black text-red-800">0</div>
+            </div>
+            <div class="text-right">
+                <span class="text-xs font-bold text-gray-500 uppercase">Tempo</span>
+                <div id="timer" class="text-2xl font-black text-red-600">90s</div>
+            </div>
+        </div>
+
+        <!-- Barra de Progresso do Tempo -->
+        <div class="w-full bg-gray-300 h-2 rounded-full mb-6 overflow-hidden">
+            <div id="timer-bar" class="bg-red-600 h-full w-full timer-bar"></div>
+        </div>
+
+        <div class="mb-8">
+            <p id="question-label" class="text-sm text-gray-600 uppercase font-bold mb-2">O ano é:</p>
+            <div id="year-display" class="text-6xl font-black text-red-900 mb-2 roman-font tracking-tighter">----</div>
+            <p id="instruction-label" class="text-red-700 font-bold uppercase text-xs italic">Qual o Século, pequeno padawan?</p>
+        </div>
+
+        <!-- Grelha de Alternativas -->
+        <div id="options-grid" class="grid grid-cols-2 gap-4"></div>
+
+        <!-- Feedback Dinâmico do Professor -->
+        <div id="prof-feedback" class="absolute inset-0 professor-overlay flex flex-items-center justify-center p-6 text-center rounded-xl flex-col hidden z-30">
+            <div class="bg-white p-8 rounded-lg shadow-2xl border-4 border-yellow-500 max-w-[90%]">
+                <p id="prof-message" class="text-xl font-bold text-red-900 italic mb-4 leading-relaxed">"Ave, Zé!"</p>
+                <div class="flex items-center justify-center gap-2">
+                    <span class="flex h-2 w-2 relative">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+                    </span>
+                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Consultando os deuses...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ecrã de Resultados Finais -->
+    <div id="end-screen" class="hidden max-w-md w-full marble-bg rounded-2xl p-8 text-center z-40">
+        <h2 class="text-3xl font-black text-red-900 mb-2">FIM DA ERA!</h2>
+        <p id="final-rank" class="text-lg font-bold text-gray-700 mb-4 italic">Status</p>
+        <div class="text-5xl font-black text-red-800 mb-6" id="final-score">0</div>
+        <button onclick="location.reload()" class="bg-red-800 text-white px-8 py-4 rounded-full font-bold text-lg hover:bg-red-700 transition uppercase w-full shadow-lg">
+            Reiniciar a Batalha
+        </button>
+    </div>
+
+    <script>
+        /**
+         * Lógica do Jogo - Algarismos do Rômulo
+         */
+        let score = 0;
+        let timeLeft = 90;
+        let timerInterval;
+        let currentYear = 0;
+        let correctAnswer = "";
+        let gameMode = 'century'; 
+
+        const profMessages = [
+            "Ave, pequeno padawan! A força cronológica está com você!",
+            "Eita, frango da Malásia fujão! Mandou bem demais!",
+            "Pequeno gafanhoto, sua mente brilha mais que Roma incendiada!",
+            "Boa! Rômulo está de olho nesse padawan talentoso!",
+            "Pequeno gafanhoto, seu salto na história foi gigante!",
+            "Mandou o papo reto, último frango da Malásia (ou quase último)!",
+            "Padawan, até Cleópatra pararia pra ver esse acerto!",
+            "Gafanhoto, Calígula te daria uma medalha por essa!",
+            "Acertou! O churrasco no Coliseu está por sua conta, padawan!",
+            "Rômulo mandou dizer que você é o frango mais brabo que ele já viu!",
+            "Esse pequeno padawan sabe tudo de História!",
+            "Gafanhoto, você acaba de anexar a Gália com esse ponto!",
+            "Sensacional! Você não é mais um frango frito da Malásia!",
+            "O Oráculo previu que você deixaria de ser frango hoje!",
+            "Digno de um mestre, pequeno padawan!"
+        ];
+
+        /**
+         * Converte números árabes para romanos
+         */
+        function toRoman(num) {
+            const lookup = { M: 1000, CM: 900, D: 500, CD: 400, C: 100, XC: 90, L: 50, XL: 40, X: 10, IX: 9, V: 5, IV: 4, I: 1 };
+            let roman = '';
+            for (let i in lookup) {
+                while (num >= lookup[i]) {
+                    roman += i;
+                    num -= lookup[i];
+                }
+            }
+            return roman;
+        }
+
+        /**
+         * Calcula o século com base no ano
+         */
+        function getCentury(year) {
+            return year % 100 === 0 ? year / 100 : Math.floor(year / 100) + 1;
+        }
+
+        /**
+         * Inicializa o estado do jogo
+         */
+        function startGame(mode) {
+            gameMode = mode;
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-container').classList.remove('hidden');
+            
+            if(mode === 'direct') {
+                document.getElementById('instruction-label').textContent = "Conversão direta, frango da Malásia:";
+            } else {
+                document.getElementById('instruction-label').textContent = "Qual o Século, pequeno padawan?";
+            }
+
+            score = 0;
+            timeLeft = 90;
+            nextQuestion();
+            startTimer();
+        }
+
+        /**
+         * Gere o cronómetro
+         */
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').textContent = timeLeft + 's';
+                document.getElementById('timer-bar').style.width = (timeLeft / 90 * 100) + '%';
+                if (timeLeft <= 0) endGame();
+            }, 1000);
+        }
+
+        /**
+         * Prepara a próxima pergunta
+         */
+        function nextQuestion() {
+            currentYear = gameMode === 'century' 
+                ? Math.floor(Math.random() * 2100) + 1 
+                : Math.floor(Math.random() * 100) + 1; 
+            
+            let val = gameMode === 'century' ? getCentury(currentYear) : currentYear;
+            correctAnswer = toRoman(val);
+            
+            document.getElementById('year-display').textContent = currentYear;
+            generateOptions(val);
+        }
+
+        /**
+         * Cria as alternativas de resposta
+         */
+        function generateOptions(correctVal) {
+            const grid = document.getElementById('options-grid');
+            grid.innerHTML = '';
+            let options = [correctVal];
+            
+            while (options.length < 4) {
+                let off = Math.floor(Math.random() * 7) - 3;
+                let fake = correctVal + off;
+                if (fake > 0 && !options.includes(fake)) options.push(fake);
+                else {
+                    let randomFake = Math.floor(Math.random() * (gameMode === 'century' ? 21 : 100)) + 1;
+                    if (!options.includes(randomFake)) options.push(randomFake);
+                }
+            }
+            
+            options.sort(() => Math.random() - 0.5);
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn py-4 rounded-xl font-bold text-xl shadow-md';
+                btn.textContent = toRoman(opt);
+                btn.onclick = () => checkAnswer(toRoman(opt));
+                grid.appendChild(btn);
+            });
+        }
+
+        /**
+         * Verifica a resposta do utilizador
+         */
+        function checkAnswer(selected) {
+            if (selected === correctAnswer) {
+                score++;
+                document.getElementById('score').textContent = score;
+                showFeedback();
+            } else {
+                timeLeft = Math.max(0, timeLeft - 3); 
+                nextQuestion();
+            }
+        }
+
+        /**
+         * Exibe feedback do Professor
+         */
+        function showFeedback() {
+            const overlay = document.getElementById('prof-feedback');
+            const msg = document.getElementById('prof-message');
+            msg.textContent = `"${profMessages[Math.floor(Math.random() * profMessages.length)]}"`;
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+            
+            // Tempo ajustado para 2.2 segundos (2200ms) para permitir leitura
+            setTimeout(() => {
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+                nextQuestion();
+            }, 2200);
+        }
+
+        /**
+         * Finaliza o jogo e atribui patente
+         */
+        function endGame() {
+            clearInterval(timerInterval);
+            document.getElementById('game-container').classList.add('hidden');
+            document.getElementById('end-screen').classList.remove('hidden');
+            document.getElementById('final-score').textContent = score;
+            
+            let rank = "Último Frango da Malásia 🐔";
+            if (score >= 5) rank = "Pequeno Gafanhoto Saltitante 🦗";
+            if (score >= 12) rank = "Pequeno Padawan da História ⚔️";
+            if (score >= 22) rank = "Legionário das Datas 🛡️";
+            if (score >= 35) rank = "Centurião da Glória 🏛️";
+            if (score >= 50) rank = "Senador Romano 📜";
+            if (score >= 70) rank = "Imperador Divino (César!) 👑";
+            
+            document.getElementById('final-rank').textContent = `Patente: ${rank}`;
+        }
+    </script>
+</body>
+</html>
